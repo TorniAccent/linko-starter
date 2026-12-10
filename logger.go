@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 )
@@ -16,7 +17,8 @@ type closeFunc func() error
 
 func initializeLogger() (*slog.Logger, closeFunc, error) {
 	debugHandler := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
+		Level:       slog.LevelDebug,
+		ReplaceAttr: replaceAttr,
 	})
 
 	var infoHandler slog.Handler
@@ -29,7 +31,8 @@ func initializeLogger() (*slog.Logger, closeFunc, error) {
 		if fileCreationErr == nil {
 			bufWriter = bufio.NewWriterSize(file, BufSize)
 			infoHandler = slog.NewJSONHandler(bufWriter, &slog.HandlerOptions{
-				Level: slog.LevelInfo,
+				Level:       slog.LevelInfo,
+				ReplaceAttr: replaceAttr,
 			})
 		}
 	}
@@ -50,4 +53,15 @@ func initializeLogger() (*slog.Logger, closeFunc, error) {
 	}
 
 	return slog.New(handler), cf, fileCreationErr
+}
+
+func replaceAttr(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == "error" {
+		err, ok := a.Value.Any().(error)
+		if !ok {
+			return a
+		}
+		return slog.String("error", fmt.Sprintf("%+v", err))
+	}
+	return a
 }
