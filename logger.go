@@ -3,11 +3,12 @@ package main
 import (
 	"bufio"
 	"errors"
-	"fmt"
 	"log/slog"
 	"os"
 
 	pkgerr "github.com/pkg/errors"
+
+	"boot.dev/linko/internal/linkoerr"
 )
 
 const (
@@ -70,13 +71,12 @@ func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 		}
 
 		if stackErr, ok := errors.AsType[stackTracer](err); ok {
-			return slog.Group("error",
-				"message", stackErr.Error(),
-				"stack_trace", fmt.Sprintf("%+v", stackErr.StackTrace()),
+			return slog.Group("error", linkoerr.Attrs(err),
+				"stack_trace", stackErr.StackTrace(),
 			)
 		}
 
-		return slog.String("error", fmt.Sprintf("%v", err))
+		return slog.GroupAttrs("error", linkoerr.Attrs(err)...)
 	}
 	return a
 }
