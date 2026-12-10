@@ -109,11 +109,7 @@ func (s *Store) Lookup(_ context.Context, short string) (string, error) {
 		return "", ErrNotFound
 	}
 	if err != nil {
-		s.logger.Error("failed to read",
-			"shortcodeFilepath", shortcodeFilepath,
-			"error", err,
-		)
-		return "", err
+		return "", fmt.Errorf("read %v: %w", shortcodeFilepath, err)
 	}
 	return string(data), nil
 }
