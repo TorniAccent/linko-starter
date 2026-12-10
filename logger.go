@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+
+	pkgerr "github.com/pkg/errors"
 )
 
 const (
@@ -55,13 +57,26 @@ func initializeLogger() (*slog.Logger, closeFunc, error) {
 	return slog.New(handler), cf, fileCreationErr
 }
 
+type stackTracer interface {
+	error
+	StackTrace() pkgerr.StackTrace
+}
+
 func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 	if a.Key == "error" {
 		err, ok := a.Value.Any().(error)
 		if !ok {
 			return a
 		}
-		return slog.String("error", fmt.Sprintf("%+v", err))
+
+		if stackErr, ok := errors.AsType[stackTracer](err); ok {
+			return slog.Group("error",
+				"message", stackErr.Error(),
+				"stack_trace", fmt.Sprintf("%+v", stackErr.StackTrace()),
+			)
+		}
+
+		return slog.String("error", fmt.Sprintf("%v", err))
 	}
 	return a
 }
