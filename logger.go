@@ -69,6 +69,18 @@ type multiError interface {
 	Unwrap() []error
 }
 
+func errorAttrs(err error) []slog.Attr {
+	attrs := []slog.Attr{
+		slog.String("message", err.Error()),
+	}
+	attrs = append(attrs, linkoerr.Attrs(err)...)
+
+	if stackErr, ok := errors.AsType[stackTracer](err); ok {
+		attrs = append(attrs, slog.String("stack_trace", fmt.Sprintf("%+v", stackErr.StackTrace())))
+	}
+	return attrs
+}
+
 func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 	if a.Key == "error" {
 		err, ok := a.Value.Any().(error)
@@ -79,21 +91,12 @@ func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 		if me, ok := errors.AsType[multiError](err); ok {
 			var attrs []slog.Attr
 			for i, se := range me.Unwrap() {
-				attrs = append(attrs, slog.GroupAttrs(fmt.Sprintf("error_%d", i+1), linkoerr.Attrs(se)...))
+				attrs = append(attrs, slog.GroupAttrs(fmt.Sprintf("error_%d", i+1), errorAttrs(se)...))
 			}
 			return slog.GroupAttrs("errors", attrs...)
 		}
 
-		attrs := []slog.Attr{
-			slog.Any("message", err.Error()),
-		}
-		attrs = append(attrs, linkoerr.Attrs(err)...)
-
-		if stackErr, ok := errors.AsType[stackTracer](err); ok {
-			attrs = append(attrs, slog.Any("stack_trace", stackErr.StackTrace()))
-		}
-
-		return slog.GroupAttrs("error", attrs...)
+		return slog.GroupAttrs("error", errorAttrs(err)...)
 	}
 	return a
 }
