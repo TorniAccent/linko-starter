@@ -46,6 +46,11 @@ func (s *server) authMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		r = r.WithContext(context.WithValue(r.Context(), UserContextKey, username))
+		logCtx, ok := r.Context().Value(LogContextKey).(*LogContext)
+		if ok && logCtx != nil {
+			logCtx.Username = username
+		}
+
 		next.ServeHTTP(w, r)
 	})
 }

@@ -1,11 +1,18 @@
 package main
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"time"
 )
+
+const LogContextKey contextKey = "log_context"
+
+type LogContext struct {
+	Username string
+}
 
 type spyReadCloser struct {
 	io.ReadCloser
@@ -47,8 +54,16 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 			spyWriter := &spyResponseWriter{ResponseWriter: w}
 			w = spyWriter
 
+			logCtx := &LogContext{}
+			r = r.WithContext(context.WithValue(r.Context(), LogContextKey, logCtx))
+
 			next.ServeHTTP(w, r)
 
+			var userAttr slog.Attr
+			username := logCtx.Username
+			if username != "" {
+				userAttr = slog.String("user", username)
+			}
 			logger.Info("Served request",
 				"method", r.Method,
 				"path", r.URL.Path,
@@ -57,6 +72,7 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 				"request_body_bytes", spyReader.bytesRead,
 				"response_status", spyWriter.statusCode,
 				"response_body_bytes", spyWriter.bytesWritten,
+				userAttr,
 			)
 		})
 	}
