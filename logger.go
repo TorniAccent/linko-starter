@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 
@@ -63,6 +64,11 @@ type stackTracer interface {
 	StackTrace() pkgerr.StackTrace
 }
 
+type multiError interface {
+	error
+	Unwrap() []error
+}
+
 func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 	if a.Key == "error" {
 		err, ok := a.Value.Any().(error)
@@ -70,13 +76,24 @@ func replaceAttr(_ []string, a slog.Attr) slog.Attr {
 			return a
 		}
 
-		if stackErr, ok := errors.AsType[stackTracer](err); ok {
-			return slog.Group("error", linkoerr.Attrs(err),
-				"stack_trace", stackErr.StackTrace(),
-			)
+		if me, ok := errors.AsType[multiError](err); ok {
+			var attrs []slog.Attr
+			for i, se := range me.Unwrap() {
+				attrs = append(attrs, slog.GroupAttrs(fmt.Sprintf("error_%d", i+1), linkoerr.Attrs(se)...))
+			}
+			return slog.GroupAttrs("errors", attrs...)
 		}
 
-		return slog.GroupAttrs("error", linkoerr.Attrs(err)...)
+		attrs := []slog.Attr{
+			slog.Any("message", err.Error()),
+		}
+		attrs = append(attrs, linkoerr.Attrs(err)...)
+
+		if stackErr, ok := errors.AsType[stackTracer](err); ok {
+			attrs = append(attrs, slog.Any("stack_trace", stackErr.StackTrace()))
+		}
+
+		return slog.GroupAttrs("error", attrs...)
 	}
 	return a
 }
