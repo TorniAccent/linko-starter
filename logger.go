@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/lmittmann/tint"
 	"github.com/mattn/go-isatty"
+	"github.com/natefinch/lumberjack"
 	pkgerr "github.com/pkg/errors"
 
 	"boot.dev/linko/internal/linkoerr"
@@ -22,51 +22,36 @@ const (
 type closeFunc func() error
 
 func initializeLogger() (*slog.Logger, closeFunc, error) {
-	debugFile := os.Stderr
+	var handlers []slog.Handler
 
+	debugFile := os.Stderr
 	enableColor := false
 	if isatty.IsTerminal(debugFile.Fd()) || isatty.IsCygwinTerminal(debugFile.Fd()) {
 		enableColor = true
 	}
-
-	debugHandler := tint.NewTextHandler(debugFile, &tint.Options{
+	handlers = append(handlers, tint.NewTextHandler(debugFile, &tint.Options{
 		Level:       slog.LevelDebug,
 		ReplaceAttr: replaceAttr,
 		NoColor:     !enableColor,
-	})
+	}))
 
-	var infoHandler slog.Handler
-	var file *os.File
-	var bufWriter *bufio.Writer
-	var fileCreationErr error
 	filename := os.Getenv(LinkoLogFile)
-	if filename != "" {
-		file, fileCreationErr = os.Create(filename)
-		if fileCreationErr == nil {
-			bufWriter = bufio.NewWriterSize(file, BufSize)
-			infoHandler = slog.NewJSONHandler(bufWriter, &slog.HandlerOptions{
-				Level:       slog.LevelInfo,
-				ReplaceAttr: replaceAttr,
-			})
-		}
+	fileWriter := &lumberjack.Logger{
+		Filename:   filename,
+		MaxSize:    1,
+		MaxAge:     28,
+		MaxBackups: 10,
+		LocalTime:  false,
+		Compress:   true,
 	}
-
 	cf := func() error {
-		var err error
-		if bufWriter != nil && file != nil {
-			bufErr := bufWriter.Flush()
-			closeErr := file.Close()
-			err = errors.Join(bufErr, closeErr)
-		}
-		return err
+		return fileWriter.Close()
 	}
+	handlers = append(handlers, slog.NewJSONHandler(fileWriter, &slog.HandlerOptions{
+		ReplaceAttr: replaceAttr,
+	}))
 
-	handler := slog.Handler(debugHandler)
-	if infoHandler != nil {
-		handler = slog.NewMultiHandler(debugHandler, infoHandler)
-	}
-
-	return slog.New(handler), cf, fileCreationErr
+	return slog.New(slog.NewMultiHandler(handlers...)), cf, nil
 }
 
 type stackTracer interface {
