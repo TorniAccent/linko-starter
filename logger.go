@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/lmittmann/tint"
+	"github.com/mattn/go-isatty"
 	pkgerr "github.com/pkg/errors"
 
 	"boot.dev/linko/internal/linkoerr"
@@ -20,9 +22,17 @@ const (
 type closeFunc func() error
 
 func initializeLogger() (*slog.Logger, closeFunc, error) {
-	debugHandler := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+	debugFile := os.Stderr
+
+	enableColor := false
+	if isatty.IsTerminal(debugFile.Fd()) || isatty.IsCygwinTerminal(debugFile.Fd()) {
+		enableColor = true
+	}
+
+	debugHandler := tint.NewTextHandler(debugFile, &tint.Options{
 		Level:       slog.LevelDebug,
 		ReplaceAttr: replaceAttr,
+		NoColor:     !enableColor,
 	})
 
 	var infoHandler slog.Handler
