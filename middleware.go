@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"io"
 	"log/slog"
 	"net/http"
@@ -73,6 +74,7 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 			}
 
 			logger.Info("Served request",
+				"request_id", r.Header.Get("X-Request-ID"),
 				"method", r.Method,
 				"path", r.URL.Path,
 				"client_ip", r.RemoteAddr,
@@ -92,4 +94,18 @@ func httpError(ctx context.Context, w http.ResponseWriter, status int, err error
 		logCtx.Error = err
 	}
 	http.Error(w, err.Error(), status)
+}
+
+func requestId() func(handler http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			rqId := r.Header.Get("X-Request-ID")
+			if rqId == "" {
+				rqId = rand.Text()
+			}
+			w.Header().Set("X-Request-ID", rqId)
+
+			next.ServeHTTP(w, r)
+		})
+	}
 }
