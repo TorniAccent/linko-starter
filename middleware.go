@@ -12,6 +12,7 @@ const LogContextKey contextKey = "log_context"
 
 type LogContext struct {
 	Username string
+	Error    error
 }
 
 type spyReadCloser struct {
@@ -64,6 +65,13 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 			if username != "" {
 				userAttr = slog.String("user", username)
 			}
+
+			var errAttr slog.Attr
+			err := logCtx.Error
+			if err != nil {
+				errAttr = slog.GroupAttrs("error", errorAttrs(err)...)
+			}
+
 			logger.Info("Served request",
 				"method", r.Method,
 				"path", r.URL.Path,
@@ -73,7 +81,15 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 				"response_status", spyWriter.statusCode,
 				"response_body_bytes", spyWriter.bytesWritten,
 				userAttr,
+				errAttr,
 			)
 		})
 	}
+}
+
+func httpError(ctx context.Context, w http.ResponseWriter, status int, err error) {
+	if logCtx, ok := ctx.Value(LogContextKey).(*LogContext); ok {
+		logCtx.Error = err
+	}
+	http.Error(w, err.Error(), status)
 }
