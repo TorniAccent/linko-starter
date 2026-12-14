@@ -22,9 +22,11 @@ type server struct {
 func newServer(store store.Store, port int, cancel context.CancelFunc, logger *slog.Logger) *server {
 	mux := http.NewServeMux()
 
+	handler := requestLogger(logger)(mux)
+	handler = requestId()(handler)
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
-		Handler: requestLogger(logger)(mux),
+		Handler: handler,
 	}
 
 	s := &server{
