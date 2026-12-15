@@ -3,8 +3,11 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"time"
 )
@@ -77,7 +80,7 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 				"request_id", r.Header.Get("X-Request-ID"),
 				"method", r.Method,
 				"path", r.URL.Path,
-				"client_ip", r.RemoteAddr,
+				"client_ip", redactIP(r.RemoteAddr),
 				"duration", time.Since(start),
 				"request_body_bytes", spyReader.bytesRead,
 				"response_status", spyWriter.statusCode,
@@ -87,13 +90,6 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 			)
 		})
 	}
-}
-
-func httpError(ctx context.Context, w http.ResponseWriter, status int, err error) {
-	if logCtx, ok := ctx.Value(LogContextKey).(*LogContext); ok {
-		logCtx.Error = err
-	}
-	http.Error(w, err.Error(), status)
 }
 
 func requestId() func(handler http.Handler) http.Handler {
@@ -108,4 +104,33 @@ func requestId() func(handler http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func httpError(ctx context.Context, w http.ResponseWriter, status int, err error) {
+	if logCtx, ok := ctx.Value(LogContextKey).(*LogContext); ok {
+		logCtx.Error = err
+	}
+
+	switch status {
+	case http.StatusUnauthorized:
+		fallthrough
+	case http.StatusForbidden:
+		fallthrough
+	case http.StatusInternalServerError:
+		err = errors.New(http.StatusText(status))
+	}
+	http.Error(w, err.Error(), status)
+}
+
+func redactIP(address string) string {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return address
+	}
+
+	ip := net.ParseIP(host).To4()
+	if ip == nil {
+		return address
+	}
+	return fmt.Sprintf("%d.%d.%d.x", ip[0], ip[1], ip[2])
 }
