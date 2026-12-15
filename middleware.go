@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -89,13 +90,6 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 	}
 }
 
-func httpError(ctx context.Context, w http.ResponseWriter, status int, err error) {
-	if logCtx, ok := ctx.Value(LogContextKey).(*LogContext); ok {
-		logCtx.Error = err
-	}
-	http.Error(w, err.Error(), status)
-}
-
 func requestId() func(handler http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,4 +102,20 @@ func requestId() func(handler http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func httpError(ctx context.Context, w http.ResponseWriter, status int, err error) {
+	if logCtx, ok := ctx.Value(LogContextKey).(*LogContext); ok {
+		logCtx.Error = err
+	}
+
+	switch status {
+	case http.StatusUnauthorized:
+		fallthrough
+	case http.StatusForbidden:
+		fallthrough
+	case http.StatusInternalServerError:
+		err = errors.New(http.StatusText(status))
+	}
+	http.Error(w, err.Error(), status)
 }
