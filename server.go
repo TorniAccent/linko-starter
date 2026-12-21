@@ -11,6 +11,7 @@ import (
 	"os"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"boot.dev/linko/internal/store"
 )
@@ -28,6 +29,7 @@ func newServer(store store.Store, port int, cancel context.CancelFunc, logger *s
 	handler := requestLogger(logger)(mux)
 	handler = metricsMiddleware(handler)
 	handler = requestId()(handler)
+	handler = otelhttp.NewHandler(handler, "http.server")
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
 		Handler: handler,

@@ -1,0 +1,40 @@
+File: linko
+Type: inuse_space
+Time: 2026-12-18 11:58:19 +04
+Duration: 30.01s, Total samples = 6237.01kB 
+Showing nodes accounting for 2083.77kB, 33.41% of 6237.01kB total
+      flat  flat%   sum%        cum   cum%
+ 3136.19kB 50.28% 50.28%  3136.19kB 50.28%  internal/bytealg.MakeNoZero
+ -732.77kB 11.75% 38.53%  -732.77kB 11.75%  compress/flate.newFastEnc (inline)
+ -688.56kB 11.04% 27.49%  -688.56kB 11.04%  compress/flate.(*fastGen).addBlock
+ -655.29kB 10.51% 16.99% -1388.06kB 22.26%  compress/flate.NewWriter (inline)
+  512.17kB  8.21% 25.20%   512.17kB  8.21%  internal/profile.(*Profile).postDecode
+  512.03kB  8.21% 33.41%   512.03kB  8.21%  internal/profile.init.func4
+         0     0% 33.41%  -688.56kB 11.04%  compress/flate.(*Writer).Close (inline)
+         0     0% 33.41%  -688.56kB 11.04%  compress/flate.(*compressor).close
+         0     0% 33.41%  -688.56kB 11.04%  compress/flate.(*compressor).deflateFast
+         0     0% 33.41%  -732.77kB 11.75%  compress/flate.(*compressor).init
+         0     0% 33.41%  -688.56kB 11.04%  compress/flate.(*fastEncL6).encode
+         0     0% 33.41%  -688.56kB 11.04%  compress/gzip.(*Writer).Close
+         0     0% 33.41% -1388.06kB 22.26%  compress/gzip.(*Writer).Write
+         0     0% 33.41% -2076.62kB 33.30%  internal/profile.(*Profile).Write
+         0     0% 33.41%  1024.20kB 16.42%  internal/profile.Parse
+         0     0% 33.41%   512.03kB  8.21%  internal/profile.decodeMessage
+         0     0% 33.41%  1024.20kB 16.42%  internal/profile.parseUncompressed
+         0     0% 33.41%   512.03kB  8.21%  internal/profile.unmarshal (inline)
+         0     0% 33.41% -1052.42kB 16.87%  main.(*server).authMiddleware.func1
+         0     0% 33.41%  3136.19kB 50.28%  main.(*server).handlerRedirect
+         0     0% 33.41%  2083.77kB 33.41%  main.metricsMiddleware.func1
+         0     0% 33.41%  2083.77kB 33.41%  main.requestId.func1.func1
+         0     0% 33.41%  2083.77kB 33.41%  main.requestLogger.func1.func1
+         0     0% 33.41%  2083.77kB 33.41%  net/http.(*ServeMux).ServeHTTP
+         0     0% 33.41%  2083.77kB 33.41%  net/http.(*conn).serve
+         0     0% 33.41%  2083.77kB 33.41%  net/http.HandlerFunc.ServeHTTP
+         0     0% 33.41%  2083.77kB 33.41%  net/http.serverHandler.ServeHTTP
+         0     0% 33.41% -1052.42kB 16.87%  net/http/pprof.Index
+         0     0% 33.41%  1024.20kB 16.42%  net/http/pprof.collectProfile
+         0     0% 33.41% -1052.42kB 16.87%  net/http/pprof.handler.ServeHTTP
+         0     0% 33.41% -1052.42kB 16.87%  net/http/pprof.handler.serveDeltaProfile
+         0     0% 33.41%  3136.19kB 50.28%  strings.(*Builder).Grow
+         0     0% 33.41%  3136.19kB 50.28%  strings.(*Builder).grow
+         0     0% 33.41%  3136.19kB 50.28%  strings.Repeat

@@ -27,6 +27,17 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
+	closeTraces, err := initTracing(context.Background())
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, "Failed to initialize traces")
+	}
+	defer func() {
+		err := closeTraces(context.Background())
+		if err != nil {
+			_, _ = fmt.Fprintln(os.Stderr, "Failed to close traces")
+		}
+	}()
+
 	logger, fileCloseFunc, err := initializeLogger()
 	defer func() {
 		closeErr := fileCloseFunc()
